@@ -53,7 +53,17 @@ func New(cfg config.Config, log *slog.Logger, version string) http.Handler {
 	verifier := auth.NewVerifier(bc.Me)
 
 	ms := mcp.NewServer(&mcp.Implementation{Name: "hydronode", Title: "HydroNode", Version: version},
-		&mcp.ServerOptions{Instructions: tools.Instructions})
+		&mcp.ServerOptions{
+			Instructions: tools.Instructions,
+			// Tools and prompts are static for the lifetime of this stateless server. Leaving
+			// Capabilities nil makes go-sdk advertise listChanged: true, which causes clients
+			// (such as Claude) to open long-lived SEP-2575 subscriptions/listen streams that park
+			// until http.TimeoutHandler aborts them with 503 after 20s.
+			Capabilities: &mcp.ServerCapabilities{
+				Tools:   &mcp.ToolCapabilities{ListChanged: false},
+				Prompts: &mcp.PromptCapabilities{ListChanged: false},
+			},
+		})
 	tools.Register(ms, tools.Deps{Backend: bc, ConnectedAppsURL: cfg.ConnectedAppsURL(), Log: log})
 
 	stream := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return ms },

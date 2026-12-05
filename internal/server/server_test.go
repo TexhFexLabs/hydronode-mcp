@@ -328,8 +328,12 @@ func TestCapabilitiesDoNotAdvertiseListChanged(t *testing.T) {
 	var out struct {
 		Result struct {
 			Capabilities struct {
-				Tools   *struct{ ListChanged bool `json:"listChanged"` } `json:"tools"`
-				Prompts *struct{ ListChanged bool `json:"listChanged"` } `json:"prompts"`
+				Tools *struct {
+					ListChanged bool `json:"listChanged"`
+				} `json:"tools"`
+				Prompts *struct {
+					ListChanged bool `json:"listChanged"`
+				} `json:"prompts"`
 			} `json:"capabilities"`
 		} `json:"result"`
 	}

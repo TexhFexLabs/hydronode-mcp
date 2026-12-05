@@ -318,3 +318,53 @@ func TestDescribeUntrustedBodies(t *testing.T) {
 		}
 	}
 }
+
+func TestCapabilitiesDoNotAdvertiseListChanged(t *testing.T) {
+	_, srv, _ := setup(t, nil)
+	resp := post(t, srv.URL, "hoa_read", "", initBody)
+	if resp.StatusCode != 200 {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	var out struct {
+		Result struct {
+			Capabilities struct {
+				Tools *struct {
+					ListChanged bool `json:"listChanged"`
+				} `json:"tools"`
+				Prompts *struct {
+					ListChanged bool `json:"listChanged"`
+				} `json:"prompts"`
+			} `json:"capabilities"`
+		} `json:"result"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatal(err)
+	}
+	if out.Result.Capabilities.Tools == nil {
+		t.Fatal("tools capability missing")
+	}
+	if out.Result.Capabilities.Tools.ListChanged {
+		t.Error("tools.listChanged must be false on stateless server")
+	}
+	if out.Result.Capabilities.Prompts == nil {
+		t.Fatal("prompts capability missing")
+	}
+	if out.Result.Capabilities.Prompts.ListChanged {
+		t.Error("prompts.listChanged must be false on stateless server")
+	}
+}
+
+func TestSubscriptionsListenReturnsImmediately(t *testing.T) {
+	_, srv, _ := setup(t, nil)
+	start := time.Now()
+	body := `{"jsonrpc":"2.0","id":9,"method":"subscriptions/listen","params":{"notifications":{"toolsListChanged":true,"promptsListChanged":true}}}`
+	resp := post(t, srv.URL, "hoa_read", "https://claude.ai", body)
+	elapsed := time.Since(start)
+	raw, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 {
+		t.Fatalf("status %d body %s", resp.StatusCode, raw)
+	}
+	if elapsed > 2*time.Second {
+		t.Errorf("subscriptions/listen blocked for %v; expected immediate return", elapsed)
+	}
+}

@@ -2,7 +2,7 @@
 
 # The build stage runs on the build host and cross-compiles, so CI never executes anything
 # on the target architecture.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 # No defaults: buildx sets both per platform; a default would win and put an amd64 binary into the arm64 image.
 ARG TARGETOS
 ARG TARGETARCH

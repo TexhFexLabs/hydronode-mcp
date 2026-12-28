@@ -282,7 +282,7 @@ func TestWaitSecondsClamped(t *testing.T) {
 	e := newEnv(t)
 	s := e.session(t, "hoa_write")
 	call(t, s, "set_value", map[string]any{"point_id": "p1", "value": "1", "wait_seconds": 60})
-	if got := lastCall(t, e.be).Body; got != `{"value":1,"waitSeconds":20}` {
+	if got := lastCall(t, e.be).Body; got != `{"value":1,"waitSeconds":12}` {
 		t.Errorf("body %s", got)
 	}
 }

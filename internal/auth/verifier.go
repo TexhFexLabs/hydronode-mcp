@@ -26,6 +26,7 @@ const (
 	negativeTTL = 10 * time.Second
 	maxEntries  = 10000
 	maxToken    = 256
+	lookupTime  = 10 * time.Second
 )
 
 var (
@@ -141,7 +142,10 @@ func (v *Verifier) Verify(ctx context.Context, header string) (*Principal, error
 	v.inflight[key] = c
 	v.mu.Unlock()
 
-	c.p, c.err = v.lookup(ctx, tok, key)
+	// Others wait for this answer too, the caller who asked first may leave.
+	own, cancel := context.WithTimeout(context.WithoutCancel(ctx), lookupTime)
+	c.p, c.err = v.lookup(own, tok, key)
+	cancel()
 	v.mu.Lock()
 	delete(v.inflight, key)
 	switch {

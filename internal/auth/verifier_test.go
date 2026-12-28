@@ -139,3 +139,32 @@ func TestCacheBounded(t *testing.T) {
 		t.Errorf("cache size %d", n)
 	}
 }
+
+func TestACallerWhoLeavesTakesNobodyAlong(t *testing.T) {
+	asked, answer := make(chan struct{}), make(chan struct{})
+	v := NewVerifier(func(ctx context.Context, _ string) (*backend.Me, error) {
+		close(asked)
+		select {
+		case <-answer:
+			me := &backend.Me{}
+			me.Auth.Kind = "agent"
+			return me, nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	})
+	first, leave := context.WithCancel(context.Background())
+	go func() { _, _ = v.Verify(first, "Bearer hoa_shared") }()
+	<-asked
+	second := make(chan error)
+	go func() {
+		_, err := v.Verify(context.Background(), "Bearer hoa_shared")
+		second <- err
+	}()
+	leave()
+	time.Sleep(20 * time.Millisecond)
+	close(answer)
+	if err := <-second; err != nil {
+		t.Fatal(err)
+	}
+}

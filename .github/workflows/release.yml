@@ -70,7 +70,6 @@ jobs:
             echo "repo=$repo"
             echo "version=$version"
             echo "tags<<EOF"
-            echo "$repo:latest"
             echo "$repo:$version"
             echo "$repo:sha-${GITHUB_SHA::7}"
             echo "EOF"
@@ -105,7 +104,16 @@ jobs:
       - name: Install cosign
         uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
 
-      - name: Sign image
+      # The server takes whatever latest is and refuses it unsigned, so latest moves last.
+      - name: Sign image, then move latest
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: cosign sign --yes "${{ steps.meta.outputs.repo }}@${DIGEST}"
+          REPO: ${{ steps.meta.outputs.repo }}
+        run: |
+          cosign sign --yes "$REPO@$DIGEST"
+          docker buildx imagetools create --tag "$REPO:latest" "$REPO@$DIGEST"
+          latest=$(docker buildx imagetools inspect "$REPO:latest" | awk '/^Digest:/ {print $2; exit}')
+          if [ "$latest" != "$DIGEST" ]; then
+            echo "::error::latest is $latest, signed is $DIGEST"
+            exit 1
+          fi

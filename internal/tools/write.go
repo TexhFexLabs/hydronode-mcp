@@ -13,7 +13,7 @@ import (
 type setValueIn struct {
 	PointID     string `json:"point_id" jsonschema:"id of a writable data point"`
 	Value       string `json:"value" jsonschema:"new value as text: true or false (also on/off) for switches, a number like 21.5, or an option text"`
-	WaitSeconds int    `json:"wait_seconds,omitempty" jsonschema:"wait up to this many seconds (max 20) for the device to confirm"`
+	WaitSeconds int    `json:"wait_seconds,omitempty" jsonschema:"wait up to this many seconds (max 12) for the device to confirm"`
 }
 
 type commandIn struct {
@@ -58,7 +58,8 @@ func registerWrite(s *mcp.Server, d Deps) {
 			if strings.TrimSpace(in.Value) == "" {
 				return apiCall{}, userErr("value is required.")
 			}
-			w := min(max(in.WaitSeconds, 0), 20)
+			// Below the backend client's 15 s: a wait that runs into them reads as a failure although the value is set.
+			w := min(max(in.WaitSeconds, 0), 12)
 			body := map[string]any{"value": typedValue(in.Value)}
 			if w > 0 {
 				body["waitSeconds"] = w
